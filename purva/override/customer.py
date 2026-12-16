@@ -55,7 +55,16 @@ def check_credit_limit(customer, company, ignore_outstanding_sales_order=False, 
 	crossed = new_total >= credit_limit if BLOCK_ON_EQUAL else new_total > credit_limit
 	if crossed:
 		override_role = frappe.get_single_value("Accounts Settings", "credit_controller")
-		can_override = bool(override_role and override_role in frappe.get_roles())
+		# get_roles() grants Administrator every role, even after explicit removal.
+		can_override = override_role and frappe.db.exists(
+			"Has Role",
+			{
+				"parenttype": "User",
+				"parentfield": "roles",
+				"parent": frappe.session.user,
+				"role": override_role,
+			},
+		)
 		message = _("Credit limit has been crossed for Customer Group {0} ({1}/{2})").format(
 			customer_group, _money(new_total), _money(credit_limit)
 		)
