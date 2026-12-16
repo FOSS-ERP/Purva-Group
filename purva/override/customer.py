@@ -2,6 +2,7 @@ import frappe
 from frappe import _
 from frappe.utils import flt, nowdate
 
+OVERRIDE_ROLES = ("Credit Controller",)
 BLOCK_ON_EQUAL = False
 
 
@@ -49,13 +50,12 @@ def check_credit_limit(customer, company, ignore_outstanding_sales_order=False, 
 	else:
 		companies = [company]
 
+	can_override = any(role in frappe.get_roles() for role in OVERRIDE_ROLES)
 	outstanding = _group_outstanding(customers, companies, ignore_outstanding_sales_order)
 	new_total = outstanding + flt(extra_amount)
 
 	crossed = new_total >= credit_limit if BLOCK_ON_EQUAL else new_total > credit_limit
 	if crossed:
-		override_role = frappe.get_single_value("Accounts Settings", "credit_controller")
-		can_override = bool(override_role and override_role in frappe.get_roles())
 		message = _("Credit limit has been crossed for Customer Group {0} ({1}/{2})").format(
 			customer_group, _money(new_total), _money(credit_limit)
 		)
